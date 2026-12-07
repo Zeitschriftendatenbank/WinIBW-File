@@ -1,23 +1,23 @@
-var Notify = Notify || {};
+var Notify;
 var FILE = {
     PREFS_PATH: '\\Prefs\\user_Prefs.txt'
 };
 
-FILE.install = function(o) {
+FILE.install = function (o) {
     if (typeof o !== 'object' || o === null) {
         Notify.error('Invalid installation object');
         return false;
     }
 
-    if(FILE.checkInstallation(o)) {
+    if (FILE.checkInstallation(o)) {
         Notify.info('Already installed');
         return true;
     }
 
 
-        for(var section in o) {
+    for (var section in o) {
         if (o.hasOwnProperty(section)) {
-            for(var key in o[section]) {
+            for (var key in o[section]) {
                 if (o[section].hasOwnProperty(key)) {
                     var values = FILE._forceArray(o[section][key]);
                     for (var i = 0; i < values.length; i++) {
@@ -38,7 +38,9 @@ FILE.install = function(o) {
  *
  * @param {string|Array|undefined} values
  * @return {Array} array of strings (empty if values is undefined)
- */
+ * Checks whether a file can be opened relative to a WinIBW special directory.
+ * @param {string} theDirName - "BinDir" or "ProfD"
+ * @param {string} relativePath
 FILE._forceArray = function (values) {
     if (typeof values === 'undefined' || values === null) return [];
     return Array.isArray(values) ? values : [values];
@@ -65,6 +67,22 @@ FILE.prefExists = function (section, key, value) {
 };
 
 /**
+ * Checks whether a file can be opened relative to a WinIBW special directory.
+ *
+ * @param {string} theDirName - "BinDir" or "ProfD"
+ * @param {string} relativePath
+ * @return {boolean} true if the file exists and can be opened
+ */
+FILE.exists = function (theDirName, relativePath) {
+    if (!theDirName || !relativePath) return false;
+
+    var inputFile = utility.newFileInput();
+    if (!inputFile.openSpecial(theDirName, relativePath)) return false;
+    inputFile.close();
+    return true;
+};
+
+/**
  * Checks whether the given script and/or file urls are already installed
  * (i.e. present in prefs.scriptLocations / prefs.fileLocations).
  *
@@ -72,9 +90,9 @@ FILE.prefExists = function (section, key, value) {
  * @return {boolean} true if any of the given urls is already installed
  */
 FILE.checkInstallation = function (o) {
-    for(var section in o) {
+    for (var section in o) {
         if (o.hasOwnProperty(section)) {
-            for(var key in o[section]) {
+            for (var key in o[section]) {
                 if (o[section].hasOwnProperty(key)) {
                     var values = FILE._forceArray(o[section][key]);
                     for (var i = 0; i < values.length; i++) {
@@ -94,7 +112,7 @@ FILE.checkInstallation = function (o) {
  * @param {FileInput} inputFile - the file input object to read from
  * @returns {string} the contents of the file as a string
  */
-FILE.getContents = function(inputFile) {
+FILE.getContents = function (inputFile) {
     var contents = '';
     while (!inputFile.isEOF()) {
         contents += inputFile.readLine() + '\n';
@@ -102,7 +120,7 @@ FILE.getContents = function(inputFile) {
     return contents;
 };
 
-FILE.openPrefs = function() {
+FILE.openPrefs = function () {
     var prefFile = utility.newFileInput();
     if (!prefFile.openSpecial('ProfD', '\\Prefs\\user_Prefs.txt')) {
         throw new Error('Failed to open user_Prefs.txt');
@@ -117,7 +135,7 @@ FILE.openPrefs = function() {
  * @param {string} key - the key name within the section
  * @returns {Array|Object|undefined} the value(s) associated with the key, the entire section if key is not provided, or the entire prefs object if section is not provided
  */
-FILE.getPrefs = function(section, key) {
+FILE.getPrefs = function (section, key) {
     try {
         var prefFile = FILE.openPrefs();
     } catch (e) {
@@ -216,7 +234,7 @@ FILE.deletePref = function (section, key, value) {
         var lineKey = equalsIndex < 0 ? '' : __Trim(line.substring(0, equalsIndex));
         var lineValue = equalsIndex < 0 ? '' : __Trim(line.substring(equalsIndex + 1));
 
-        if('*' === String(value) && lineKey === section + '.' + key) {
+        if ('*' === String(value) && lineKey === section + '.' + key) {
             found = true;
         } else if (lineKey === section + '.' + key && lineValue === String(value)) {
             found = true;
@@ -250,3 +268,16 @@ FILE.deletePref = function (section, key, value) {
     return true;
 
 };
+
+var WinIBWPlugins = typeof WinIBWPlugins === 'undefined' ? [] : WinIBWPlugins;
+
+WinIBWPlugins.push({
+    id: 'file',
+    requires: [{ id: 'logger' }, { id: 'notify' }, ],
+    isReady: function () {
+        return typeof FILE !== 'undefined' && FILE !== null &&
+            typeof FILE.openPrefs === 'function' &&
+            typeof FILE.writePref === 'function' &&
+            typeof FILE.deletePref === 'function';
+    }
+});
