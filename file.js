@@ -273,11 +273,12 @@ var WinIBWPlugins = typeof WinIBWPlugins === 'undefined' ? [] : WinIBWPlugins;
 
 WinIBWPlugins.push({
     id: 'file',
-    requires: [{ id: 'logger' }, { id: 'notify' }, ],
+    requires: [{ id: 'misc' }, { id: 'notify' }],
     isReady: function () {
         return typeof FILE !== 'undefined' && FILE !== null &&
             typeof FILE.openPrefs === 'function' &&
-            typeof FILE.writePref === 'function' &&
+            typeof FILE.addPref === 'function' &&
+            typeof FILE.exists === 'function' &&
             typeof FILE.deletePref === 'function';
     }
 });
